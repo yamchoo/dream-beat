@@ -53,24 +53,58 @@ export function startScheduler(
   const lookaheadMs = 25
   const scheduleAheadSec = 0.12
   const startTime = c.currentTime + 0.05
-  let nextLoopStart = startTime
+  let currentLoopStart = startTime
+  let currentLoopDuration = loopDurationOf(getTrack())
+  const scheduled = new Set<string>()
   let rafId: number | null = null
   let intervalId: number | null = null
 
   function scheduleTick() {
     const track = getTrack()
-    const loopDuration = loopDurationOf(track)
     const horizon = c.currentTime + scheduleAheadSec
-    while (nextLoopStart < horizon) {
+
+    // Advance the loop boundary as real time passes it. Snapshot loopDuration
+    // at each new cycle so mid-loop bpm/bars changes take effect on the next
+    // iteration (same semantics as before).
+    while (c.currentTime >= currentLoopStart + currentLoopDuration - 0.001) {
+      currentLoopStart += currentLoopDuration
+      currentLoopDuration = loopDurationOf(track)
+    }
+
+    const tryScheduleBeat = (beat: Beat, loopStart: number, loopDuration: number) => {
+      const when = loopStart + beat.position * loopDuration
+      if (when < c.currentTime - 0.001) return
+      if (when > horizon) return
+      const key = `${beat.id}@${loopStart.toFixed(4)}`
+      if (scheduled.has(key)) return
+      scheduled.add(key)
+      triggerSound(beat, when)
+      const delayMs = Math.max(0, (when - c.currentTime) * 1000)
+      window.setTimeout(() => onBeatHit(beat.id), delayMs)
+    }
+
+    // Schedule beats from the current loop still in the lookahead window.
+    // Re-evaluating every tick catches beats added (or whose sound changed)
+    // mid-loop instead of waiting for the next revolution.
+    for (const beat of track.beats) {
+      tryScheduleBeat(beat, currentLoopStart, currentLoopDuration)
+    }
+
+    // Pre-schedule the next loop's early beats when within the lookahead window.
+    const nextLoopStart = currentLoopStart + currentLoopDuration
+    if (nextLoopStart <= horizon) {
+      const nextLoopDuration = loopDurationOf(track)
       for (const beat of track.beats) {
-        const when = nextLoopStart + beat.position * loopDuration
-        if (when >= c.currentTime - 0.001 && when < horizon + loopDuration) {
-          triggerSound(beat, when)
-          const delayMs = Math.max(0, (when - c.currentTime) * 1000)
-          window.setTimeout(() => onBeatHit(beat.id), delayMs)
-        }
+        tryScheduleBeat(beat, nextLoopStart, nextLoopDuration)
       }
-      nextLoopStart += loopDuration
+    }
+
+    // Prevent unbounded growth: drop keys referring to past loops.
+    if (scheduled.size > 512) {
+      for (const key of [...scheduled]) {
+        const ts = parseFloat(key.split('@')[1])
+        if (ts < currentLoopStart - 0.001) scheduled.delete(key)
+      }
     }
   }
 

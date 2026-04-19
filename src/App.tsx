@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { unlockAudio } from './audio/engine'
 import { useTrack } from './state/useTrack'
 import { RingSequencer } from './components/RingSequencer'
+import { AuroraBackground } from './components/AuroraBackground'
 import { decodeTrack } from './lib/share'
 
 export default function App() {
@@ -20,22 +21,30 @@ export default function App() {
   }, [])
 
   if (!started) {
-    return <Splash onStart={() => { void unlockAudio(); setStarted(true) }} />
+    return (
+      <>
+        <AuroraBackground />
+        <Splash onStart={() => { void unlockAudio(); setStarted(true) }} />
+      </>
+    )
   }
 
   return (
-    <div className="h-[100dvh] flex flex-col bg-gradient-to-b from-[#1a1033] via-[#120822] to-[#0a0618] text-white overflow-hidden">
-      <header className="px-6 pt-6 pb-2 flex items-center justify-between">
-        <div className="text-sm font-semibold tracking-widest uppercase text-white/70">Dream Beat</div>
-        <div className="text-[10px] text-white/40">
-          {api.track.beats.length} · {api.track.bpm}bpm
-        </div>
-      </header>
+    <>
+      <AuroraBackground />
+      <div className="relative z-10 h-[100dvh] flex flex-col text-white overflow-hidden">
+        <header className="px-6 pt-6 pb-2 flex items-center justify-between">
+          <div className="text-sm font-semibold tracking-widest uppercase text-white/70">Dream Beat</div>
+          <div className="text-[10px] text-white/40">
+            {api.track.beats.length} · {api.track.bpm}bpm
+          </div>
+        </header>
 
-      <main className="flex-1 overflow-hidden">
-        <RingSequencer api={api} />
-      </main>
-    </div>
+        <main className="flex-1 overflow-hidden">
+          <RingSequencer api={api} />
+        </main>
+      </div>
+    </>
   )
 }
 
@@ -43,7 +52,7 @@ function Splash({ onStart }: { onStart: () => void }) {
   return (
     <button
       onClick={onStart}
-      className="h-[100dvh] w-full flex flex-col items-center justify-center bg-gradient-to-b from-[#1a1033] via-[#120822] to-[#0a0618] text-white text-center px-8"
+      className="relative z-10 h-[100dvh] w-full flex flex-col items-center justify-center text-white text-center px-8"
     >
       <div className="text-6xl mb-6">🎵</div>
       <h1 className="text-3xl font-semibold mb-3">Dream Beat</h1>

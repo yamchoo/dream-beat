@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import type { DrumId } from '../types'
+import type { Beat, DrumId } from '../types'
 import { DRUM_SOUNDS, SOUND_META } from '../types'
-import { quantize, startScheduler, unlockAudio } from '../audio/engine'
+import { getCtx, quantize, startScheduler, triggerSound, unlockAudio } from '../audio/engine'
 import { encodeTrack } from '../lib/share'
 import type { TrackApi } from '../state/useTrack'
 
@@ -180,6 +180,19 @@ export function RingSequencer({ api }: { api: TrackApi }) {
     const pos = normalized / (Math.PI * 2)
     const snapped = quantize(pos, track.bars)
     addBeat(snapped, closest.sound)
+
+    // Immediate audition so the tap is audible right now, not on next loop.
+    void unlockAudio()
+    const ctx = getCtx()
+    const previewBeat: Beat = { id: 'preview', position: snapped, sound: closest.sound }
+    triggerSound(previewBeat, ctx.currentTime)
+
+    // Also emit a visual ring-pulse at the new dot for symmetry with scheduled hits.
+    const angle = snapped * Math.PI * 2 - Math.PI / 2
+    const pcx = cx + closest.centerR * Math.cos(angle)
+    const pcy = cy + closest.centerR * Math.sin(angle)
+    const pulseId = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+    setPulses((prev) => [...prev, { id: pulseId, cx: pcx, cy: pcy, color: closest.color }])
   }
 
   const handleShare = async () => {

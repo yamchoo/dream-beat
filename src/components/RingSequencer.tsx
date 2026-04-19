@@ -236,11 +236,39 @@ export function RingSequencer({ api }: { api: TrackApi }) {
             />
           ))}
 
-          {/* Subtle quantize ticks on the outermost ring for bars=2/4/8 (beat-level markers only) */}
-          {Array.from({ length: track.bars * 4 }).map((_, i) => {
-            const a = (i / (track.bars * 4)) * Math.PI * 2 - Math.PI / 2
+          {/* Bar dividers — full radial lines through all rings. The strongest
+              visual "section" markers, giving the pizza-slice feel. */}
+          {Array.from({ length: track.bars }).map((_, i) => {
+            const a = (i / track.bars) * Math.PI * 2 - Math.PI / 2
+            const innermost = geometry.rings[geometry.rings.length - 1]
+            const fromR = innermost.innerR - geometry.gap * 0.5
+            const toR = geometry.outer + geometry.bandWidth * 0.45
+            return (
+              <line
+                key={`bar-${i}`}
+                x1={cx + fromR * Math.cos(a)}
+                y1={cy + fromR * Math.sin(a)}
+                x2={cx + toR * Math.cos(a)}
+                y2={cy + toR * Math.sin(a)}
+                stroke="#ffffff"
+                strokeOpacity={0.2}
+                strokeWidth={1.3}
+              />
+            )
+          })}
+
+          {/* 16th-note ticks outside the outer ring, with beat + bar emphasis.
+              Every tick corresponds to a quantize snap position, so musicians
+              can aim for a grid line and know exactly where the beat will land. */}
+          {Array.from({ length: track.bars * 16 }).map((_, i) => {
+            const a = (i / (track.bars * 16)) * Math.PI * 2 - Math.PI / 2
+            const isBar = i % 16 === 0
+            const isBeat = i % 4 === 0
             const innerTickR = geometry.outer + geometry.bandWidth * 0.55
-            const outerTickR = innerTickR + (i % 4 === 0 ? 10 : 5)
+            const tickLen = isBar ? 14 : isBeat ? 9 : 4
+            const outerTickR = innerTickR + tickLen
+            const opacity = isBar ? 0.75 : isBeat ? 0.5 : 0.22
+            const strokeW = isBar ? 1.6 : isBeat ? 1.4 : 0.9
             return (
               <line
                 key={`tick-${i}`}
@@ -249,8 +277,8 @@ export function RingSequencer({ api }: { api: TrackApi }) {
                 x2={cx + outerTickR * Math.cos(a)}
                 y2={cy + outerTickR * Math.sin(a)}
                 stroke="#ffffff"
-                strokeOpacity={i % 4 === 0 ? 0.5 : 0.2}
-                strokeWidth={1.5}
+                strokeOpacity={opacity}
+                strokeWidth={strokeW}
               />
             )
           })}
@@ -293,13 +321,18 @@ export function RingSequencer({ api }: { api: TrackApi }) {
                 stroke="#ffffff"
                 strokeOpacity={0.7}
                 strokeWidth={1}
+                initial={{ scale: 0.2, opacity: 0 }}
                 animate={{
                   scale: isFlash ? 1.55 : 1,
+                  opacity: 1,
                   filter: isFlash
                     ? `drop-shadow(0 0 10px ${ring.color})`
                     : `drop-shadow(0 0 0px ${ring.color})`,
                 }}
-                transition={{ duration: 0.16, ease: 'easeOut' }}
+                transition={{
+                  scale: { duration: 0.22, ease: [0.34, 1.56, 0.64, 1] },
+                  default: { duration: 0.16, ease: 'easeOut' },
+                }}
                 style={{ transformOrigin: `${bx}px ${by}px` }}
               />
             )

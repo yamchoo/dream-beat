@@ -3,12 +3,16 @@ import { motion } from 'framer-motion'
 import { unlockAudio } from './audio/engine'
 import { useTrack } from './state/useTrack'
 import { RingSequencer } from './components/RingSequencer'
+import { LinearSequencer } from './components/LinearSequencer'
 import { AuroraBackground } from './components/AuroraBackground'
 import { decodeTrack } from './lib/share'
 import { SOUND_META } from './types'
 
+type ViewMode = 'circle' | 'linear'
+
 export default function App() {
   const [started, setStarted] = useState(false)
+  const [viewMode, setViewMode] = useState<ViewMode>('circle')
   const api = useTrack()
 
   useEffect(() => {
@@ -37,16 +41,67 @@ export default function App() {
       <div className="relative z-10 h-[100dvh] flex flex-col text-white overflow-hidden">
         <header className="px-6 pt-6 pb-2 flex items-center justify-between">
           <div className="text-sm font-semibold tracking-widest uppercase text-white/70">Dream Beat</div>
+
+          <ViewToggle viewMode={viewMode} onChange={setViewMode} />
+
           <div className="text-[10px] text-white/40">
             {api.track.beats.length} · {api.track.bpm}bpm
           </div>
         </header>
 
         <main className="flex-1 overflow-hidden">
-          <RingSequencer api={api} />
+          {viewMode === 'circle' ? (
+            <RingSequencer api={api} />
+          ) : (
+            <LinearSequencer api={api} />
+          )}
         </main>
       </div>
     </>
+  )
+}
+
+function ViewToggle({
+  viewMode,
+  onChange,
+}: {
+  viewMode: ViewMode
+  onChange: (next: ViewMode) => void
+}) {
+  return (
+    <div className="flex items-center gap-1 rounded-full bg-white/5 border border-white/10 p-0.5">
+      <button
+        onClick={() => onChange('circle')}
+        aria-label="Circle view"
+        className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
+          viewMode === 'circle' ? 'bg-white/15 text-white' : 'text-white/50'
+        }`}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="8" stroke="currentColor" strokeWidth="2" />
+          <circle cx="12" cy="12" r="3" stroke="currentColor" strokeWidth="2" />
+        </svg>
+      </button>
+      <button
+        onClick={() => onChange('linear')}
+        aria-label="Linear view"
+        className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
+          viewMode === 'linear' ? 'bg-white/15 text-white' : 'text-white/50'
+        }`}
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="5" width="4" height="4" rx="1" fill="currentColor" />
+          <rect x="10" y="5" width="4" height="4" rx="1" fill="currentColor" opacity="0.5" />
+          <rect x="17" y="5" width="4" height="4" rx="1" fill="currentColor" />
+          <rect x="3" y="11" width="4" height="4" rx="1" fill="currentColor" opacity="0.5" />
+          <rect x="10" y="11" width="4" height="4" rx="1" fill="currentColor" />
+          <rect x="17" y="11" width="4" height="4" rx="1" fill="currentColor" opacity="0.5" />
+          <rect x="3" y="17" width="4" height="4" rx="1" fill="currentColor" opacity="0.5" />
+          <rect x="10" y="17" width="4" height="4" rx="1" fill="currentColor" />
+          <rect x="17" y="17" width="4" height="4" rx="1" fill="currentColor" opacity="0.5" />
+        </svg>
+      </button>
+    </div>
   )
 }
 

@@ -1,6 +1,5 @@
 import type { Beat, Track } from '../types'
 import { playDrum } from './drums'
-import { playNote } from './synth'
 
 let ctx: AudioContext | null = null
 
@@ -28,11 +27,7 @@ export async function unlockAudio(): Promise<void> {
 
 export function triggerSound(beat: Beat, when: number, destination?: AudioNode): void {
   const out = destination ?? getCtx().destination
-  if (beat.sound === 'kick' || beat.sound === 'snare' || beat.sound === 'hat' || beat.sound === 'clap') {
-    playDrum(beat.sound, when, out)
-  } else {
-    playNote(beat.sound, when, out)
-  }
+  playDrum(beat.sound, when, out)
 }
 
 export function loopDurationOf(track: Track): number {

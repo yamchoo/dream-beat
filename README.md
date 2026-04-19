@@ -1,50 +1,46 @@
-# Beat Pocket
+# Dream Beat
 
-A mobile-friendly music game: tap a rhythm, arrange the beats, assign sounds.
+A mobile-friendly drum-machine toy — tap the concentric rings to build a loop,
+tap a dot to remove it, hit play.
 
 ## Run locally
 
 ```bash
-cd music-game
 npm install
 npm run dev
 ```
 
-Then open `http://localhost:5173` on your laptop, or expose to your phone on the
-same Wi-Fi with `npm run dev -- --host` and visit the network URL Vite prints.
+Open `http://localhost:5173`, or expose to your phone on the same Wi-Fi with
+`npm run dev -- --host` and visit the network URL Vite prints.
 
 ## How it works
 
-- **Record** — tap anywhere on the pulsing circle. Each tap drops a kick drum at
-  the current position in the loop (quantized to 16th notes). Adjust BPM and
-  loop length at the top.
-- **Arrange** — drag beats left/right to reposition them; tap a beat to change
-  its sound (kick, snare, hi-hat, clap, or pentatonic notes C/D/E/G/A) or delete
-  it.
-- **Play** — loop your creation. The playhead sweeps across and beats flash as
-  they fire.
+- **Four concentric rings** — outer to inner: kick, snare, hi-hat, clap.
+- **Tap a ring** at any angle to drop a beat (quantized to 16ths). Sound is
+  determined by which ring you tapped.
+- **Tap an existing dot** to remove it.
+- **Play** — the big button in the center. A sweeping hand tracks the loop
+  position; each dot flashes with an expanding ring-pulse when it fires.
+- **Controls** — BPM slider, bars toggle (2 / 4 / 8), clear, share.
 
 All sound is synthesized live with the Web Audio API — no samples, no network
 calls. Works offline once loaded.
+
+## Share
+
+Hit the **Share** button and a link with your pattern is copied to your
+clipboard (or handed to the native share sheet on mobile). Open the link in
+any browser and the same pattern loads — the pattern is encoded as a
+base64url-encoded JSON blob in the URL hash, so nothing is stored server-side.
+
+URL shape: `https://dream-beat.vercel.app/#<base64url-encoded-pattern>`
 
 ## Tech
 
 - Vite + React + TypeScript
 - Tailwind CSS
-- Framer Motion (drag + animations)
+- Framer Motion (dot flashes + ring-pulse animations)
 - Native Web Audio API with a lookahead scheduler for tight timing
-
-## Moving this to its own GitHub repo
-
-From the parent repo:
-
-```bash
-git subtree split --prefix=music-game -b beat-pocket-export
-# Create an empty repo on GitHub, then:
-git push <new-remote> beat-pocket-export:main
-```
-
-Or just copy the `music-game/` folder into a fresh directory and `git init`.
 
 ## Scripts
 

@@ -1,15 +1,13 @@
 import { useCallback, useMemo, useReducer } from 'react'
 import type { Beat, SoundId, Track } from '../types'
-import { quantize } from '../audio/engine'
 
 type Action =
   | { type: 'addBeat'; beat: Beat }
-  | { type: 'moveBeat'; id: string; position: number }
-  | { type: 'assignSound'; id: string; sound: SoundId }
   | { type: 'removeBeat'; id: string }
   | { type: 'setBpm'; bpm: number }
   | { type: 'setBars'; bars: 2 | 4 | 8 }
   | { type: 'clear' }
+  | { type: 'load'; track: Track }
 
 const INITIAL: Track = {
   bpm: 90,
@@ -21,18 +19,6 @@ function reducer(state: Track, action: Action): Track {
   switch (action.type) {
     case 'addBeat':
       return { ...state, beats: [...state.beats, action.beat] }
-    case 'moveBeat':
-      return {
-        ...state,
-        beats: state.beats.map((b) =>
-          b.id === action.id ? { ...b, position: quantize(action.position, state.bars) } : b,
-        ),
-      }
-    case 'assignSound':
-      return {
-        ...state,
-        beats: state.beats.map((b) => (b.id === action.id ? { ...b, sound: action.sound } : b)),
-      }
     case 'removeBeat':
       return { ...state, beats: state.beats.filter((b) => b.id !== action.id) }
     case 'setBpm':
@@ -41,6 +27,8 @@ function reducer(state: Track, action: Action): Track {
       return { ...state, bars: action.bars }
     case 'clear':
       return { ...state, beats: [] }
+    case 'load':
+      return action.track
   }
 }
 
@@ -53,14 +41,6 @@ export function useTrack() {
       type: 'addBeat',
       beat: { id, position, sound },
     })
-  }, [])
-
-  const moveBeat = useCallback((id: string, position: number) => {
-    dispatch({ type: 'moveBeat', id, position })
-  }, [])
-
-  const assignSound = useCallback((id: string, sound: SoundId) => {
-    dispatch({ type: 'assignSound', id, sound })
   }, [])
 
   const removeBeat = useCallback((id: string) => {
@@ -79,9 +59,13 @@ export function useTrack() {
     dispatch({ type: 'clear' })
   }, [])
 
+  const loadTrack = useCallback((next: Track) => {
+    dispatch({ type: 'load', track: next })
+  }, [])
+
   const api = useMemo(
-    () => ({ track, addBeat, moveBeat, assignSound, removeBeat, setBpm, setBars, clear }),
-    [track, addBeat, moveBeat, assignSound, removeBeat, setBpm, setBars, clear],
+    () => ({ track, addBeat, removeBeat, setBpm, setBars, clear, loadTrack }),
+    [track, addBeat, removeBeat, setBpm, setBars, clear, loadTrack],
   )
 
   return api
